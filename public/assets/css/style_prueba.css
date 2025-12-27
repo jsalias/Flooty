@@ -1,0 +1,97 @@
+/* =========================
+   style_prueba.css
+   SOLO ajusta my-listings
+   ========================= */
+
+/* 1) Header oscuro sin romper layout base */
+header.header{
+  background:#111 !important;
+  border-bottom:none !important;
+}
+
+header.header .container.nav{
+  max-width:1100px;
+  margin:0 auto;
+  padding:14px 16px !important;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+/* Logo/texto */
+header.header .brand,
+header.header .brand strong{
+  color:#fff !important;
+}
+
+/* 2) Botones del NAV: neutros (no verdes) */
+header.header nav.actions{
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+
+header.header nav.actions a{
+  text-decoration:none !important;
+}
+
+/* pisa el .btn verde SOLO dentro del nav */
+header.header nav.actions a.btn{
+  background:transparent !important;
+  color:#fff !important;
+  border:1px solid rgba(255,255,255,.25) !important;
+  padding:8px 12px !important;
+  border-radius:10px !important;
+}
+
+header.header nav.actions a.btn:hover{
+  background:#fff !important;
+  color:#111 !important;
+}
+
+/* botón activo (si le ponés .active) */
+header.header nav.actions a.btn.active{
+  background:var(--green) !important;
+  color:#fff !important;
+  border-color:var(--green) !important;
+}
+
+/* 3) Contenido: mantener tu estética */
+main.container h1{
+  font-size:32px;
+  margin:18px 0 10px;
+}
+
+/* 4) Tabla más linda y alineada */
+table.table{
+  margin-top:14px;
+  width:100%;
+  border-collapse:collapse;
+}
+
+table.table th,
+table.table td{
+  padding:12px 10px;
+  border-bottom:1px solid #eee;
+  vertical-align:middle;
+}
+
+/* miniaturas */
+table.table img{
+  width:80px;
+  height:80px;
+  object-fit:cover;
+  border-radius:12px;
+  display:block;
+}
+
+/* acciones */
+td.table-actions a{
+  margin-right:10px;
+  text-decoration:none;
+}
+
+td.table-actions a:hover{
+  text-decoration:underline;
+}

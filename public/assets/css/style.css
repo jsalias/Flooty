@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Montserrat:wght@400;600&display=swap');
+:root{--green:#5DBB63;--blue:#1E6FB9;--grey:#F2F2F2;--black:#222}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,system-ui,-apple-system,sans-serif;color:var(--black);background:#fff}
+.container{max-width:1100px;margin:0 auto;padding:16px}
+.header{position:sticky;top:0;background:#fff;border-bottom:1px solid #eee;z-index:10}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--black)}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--blue));display:inline-block}
+.actions a,.btn{padding:10px 14px;border-radius:12px;text-decoration:none}
+.btn{background:var(--green);color:#fff;border:none;cursor:pointer}
+.btn.secondary{background:var(--green)}
+.btn.ghost{background:transparent;border:1px solid #ddd;color:var(--black)}
+.grid{display:grid;gap:16px}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{border:1px solid #eee;border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.card img{width:100%;height:160px;object-fit:cover}
+.card .p{padding:12px}
+.badge{font-size:12px;background:var(--grey);padding:4px 8px;border-radius:999px;display:inline-block}
+.input,select,textarea{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-family:inherit}
+.label{font-size:14px;margin:6px 0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.logo {
+  width: 40px;   /* ajustás el tamaño */
+  height: auto;
+  margin-right: 8px;
+}
+@media(max-width:700px){.form-row{grid-template-columns:1fr}}
+.footer{margin-top:40px;padding:24px;background:#fafafa;border-top:1px solid #eee}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{border-bottom:1px solid #eee;padding:10px;text-align:left}
+.alert{padding:10px 12px;border-radius:10px;background:#ecf7ed;color:#185a1e;border:1px solid #c9ebcf}
+.alert.error{background:#fdecec;color:#7a0b0b;border-color:#f7c7c7}
+.hero{padding:40px 0;display:grid;gap:16px;grid-template-columns:1.3fr 1fr;align-items:center}
+.hero h1{font-size:32px;margin:0}
+.hero p{color:#444}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+
+/* ===== NAV OSCURO (para ambos navs del proyecto) ===== */
+
+/* Nav tipo header (my-listings y otras) */
+.header {
+  background: #111 !important;
+  border-bottom: none !important;
+}
+
+.header .nav {
+  padding: 14px 20px !important;
+}
+
+.header .brand,
+.header .brand strong {
+  color: #fff !important;
+}
+
+.header .actions a,
+.header .btn.ghost {
+  color: #fff !important;
+  border-color: rgba(255,255,255,.25) !important;
+}
+
+.header .actions a:hover,
+.header .btn.ghost:hover {
+  background: #fff !important;
+  color: #111 !important;
+}
+
+/* Nav tipo navbar (partials_nav.php) */
+.navbar {
+  background: #111 !important;
+}
+
+.navbar a {
+  color: #fff !important;
+}
+
+.navbar a:hover {
+  background: #fff !important;
+  color: #111 !important;
+  border-radius: 6px !important;
+}
+
+/* ===== Tabla my-listings para que combine ===== */
+.table th, .table td {
+  vertical-align: middle;
+}
+
+.table-actions a {
+  text-decoration: none;
+}
+
+.table-actions a:hover {
+  text-decoration: underline;
+}
+
+/* ===== Botones del NAV (no verdes) ===== */
+.header .btn {
+  background: transparent !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.25) !important;
+}
+
+.header .btn:hover {
+  background: #fff !important;
+  color: #111 !important;
+}
+
+/* Si querés marcar el botón activo, usá class="btn active" en el link */
+.header .btn.active {
+  background: var(--green) !important;
+  color: #fff !important;
+  border-color: var(--green) !important;
+}
+
+.card{
+  padding: 12px;        /* crea el gap interno */
+}
+
+.card img{
+  width:100%;
+  height:200px;
+  object-fit:contain;
+  background:#f2f2f2;
+  border-radius:12px;   /* redondeo propio */
+  display:block;
+}
+
+
+
+
