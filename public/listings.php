@@ -2,52 +2,25 @@
 require_once __DIR__ . '/../api/bootstrap.php';
 require_once __DIR__ . '/../api/listings.php';
 
-/**
- * Página de resultados (lista/búsqueda)
- * Soporta ?q= (texto) y ?city= (ciudad).
- * No requiere id; nunca redirige a index.
- */
-
-$q    = trim($_GET['q']    ?? '');
+$q    = trim($_GET['q'] ?? '');
 $city = trim($_GET['city'] ?? '');
 
-$params = [];
-$where  = ["l.status = 'active'"];
-
-if ($q !== '') {
-  $where[] = "(l.title LIKE ? OR l.description LIKE ?)";
-  $like = "%$q%";
-  $params[] = $like; 
-  $params[] = $like;
-}
-
-if ($city !== '') {
-  $where[] = "l.city LIKE ?";
-  $params[] = "%$city%";
-}
-
-$sql = "
-  SELECT 
-    l.id, l.title, l.description, l.price_per_day, l.city,
-    cov.path AS cover_path
-  FROM listings l
-  LEFT JOIN (
-    SELECT listing_id, path
-    FROM listing_images
-    WHERE is_cover = 1
-    GROUP BY listing_id
-  ) AS cov ON cov.listing_id = l.id
-  " . (count($where) ? " WHERE " . implode(' AND ', $where) : "") . "
-  ORDER BY l.id DESC
-  LIMIT 60
-";
-
-$st = db()->prepare($sql);
-$st->execute($params);
-$rows = $st->fetchAll(PDO::FETCH_ASSOC);
-
 $config     = require __DIR__ . '/../config/config.php';
-$uploadsUrl = $config['app']['uploads_url'];
+$uploadsUrl = rtrim((string)($config['app']['uploads_url'] ?? ''), '/');
+
+try {
+  // search_listings ya filtra status='active'
+  $rows = search_listings($q !== '' ? $q : null, null, $city !== '' ? $city : null);
+} catch (Throwable $e) {
+  // Para que NUNCA quede blanco
+  http_response_code(500);
+  echo "<pre style='padding:12px;background:#fee;border:1px solid #f99'>";
+  echo "Error en listings.php:\n";
+  echo htmlspecialchars($e->getMessage()) . "\n\n";
+  echo htmlspecialchars($e->getFile()) . ":" . (int)$e->getLine();
+  echo "</pre>";
+  exit;
+}
 ?>
 <!doctype html>
 <html lang="es">
@@ -74,39 +47,46 @@ $uploadsUrl = $config['app']['uploads_url'];
 <main class="container">
   <h1>Resultados</h1>
 
-  <!-- Buscador (funciona sin JS) -->
   <form class="row" method="get" action="<?= base_url('listings.php') ?>" style="margin:12px 0 20px">
-    <input class="input" type="search" name="q"    placeholder="¿Qué buscás?" value="<?= sanitize($q) ?>">
-    <input class="input" type="text"   name="city" placeholder="Ciudad"       value="<?= sanitize($city) ?>">
+    <input class="input" type="search" name="q" placeholder="¿Qué buscás?" value="<?= sanitize($q) ?>">
+    <input class="input" type="text" name="city" placeholder="Ciudad" value="<?= sanitize($city) ?>">
     <button class="btn" type="submit">Buscar</button>
     <a class="btn ghost" href="<?= base_url('listings.php') ?>">Limpiar</a>
   </form>
 
-  <?php if (!$rows): ?>
+  <?php if (empty($rows)): ?>
     <p class="muted">No encontramos resultados<?= ($q||$city) ? " para tu búsqueda." : "." ?></p>
   <?php else: ?>
     <div class="grid">
       <?php foreach ($rows as $r):
         $cover = $r['cover_path'] ?? null;
-        $coverUrl = $cover
-          ? ((strpos($cover,'http')===0) ? $cover : ($uploadsUrl.'/'.$cover))
-          : "https://picsum.photos/seed/".$r['id']."/600/400";
+
+        // URL de portada
+        if ($cover) {
+          $coverUrl = (strpos($cover, 'http') === 0) ? $cover : ($uploadsUrl . '/' . ltrim($cover, '/'));
+        } else {
+          $coverUrl = "https://picsum.photos/seed/" . (int)$r['id'] . "/600/400";
+        }
+
+        // Recorte de descripción SIN mbstring
+        $desc = (string)($r['description'] ?? '');
+        if (strlen($desc) > 120) $desc = substr($desc, 0, 120) . '…';
       ?>
-      <article class="card">
-        <img src="<?= sanitize($coverUrl) ?>" alt="<?= sanitize($r['title']) ?>">
-        <div class="b">
-          <h3 style="margin:0 0 6px"><?= sanitize($r['title']) ?></h3>
-          <p class="muted" style="margin:0 0 8px">
-            €<?= number_format((float)$r['price_per_day'],2) ?>/día<?= $r['city'] ? " · ".sanitize($r['city']) : "" ?>
-          </p>
-          <p class="muted" style="min-height:42px">
-            <?= nl2br(sanitize(mb_strimwidth($r['description'] ?? '', 0, 120, '…'))) ?>
-          </p>
-          <p style="margin-top:10px">
-            <a class="btn" href="<?= base_url('listing.php?id='.(int)$r['id']) ?>">Ver</a>
-          </p>
-        </div>
-      </article>
+        <article class="card">
+          <img loading="lazy" decoding="async" src="<?= sanitize($coverUrl) ?>" alt="<?= sanitize($r['title'] ?? '') ?>">
+          <div class="b">
+            <h3 style="margin:0 0 6px"><?= sanitize($r['title'] ?? '') ?></h3>
+            <p class="muted" style="margin:0 0 8px">
+              €<?= number_format((float)($r['price_per_day'] ?? 0),2) ?>/día<?= !empty($r['city']) ? " · ".sanitize($r['city']) : "" ?>
+            </p>
+            <p class="muted" style="min-height:42px">
+              <?= nl2br(sanitize($desc)) ?>
+            </p>
+            <p style="margin-top:10px">
+              <a class="btn" href="<?= base_url('listing.php?id='.(int)$r['id']) ?>">Ver</a>
+            </p>
+          </div>
+        </article>
       <?php endforeach; ?>
     </div>
   <?php endif; ?>

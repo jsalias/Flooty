@@ -8,6 +8,16 @@ if (!$id) redirect('index.php');
 $item = get_listing($id);
 if (!$item) redirect('index.php');
 
+/* =========================================================
+   FIX VISIBILIDAD:
+   Si el anuncio NO está activo, no lo muestro al público.
+   (Esto evita que se vea por URL si está paused o deleted)
+========================================================= */
+$status = (string)($item['status'] ?? '');
+if ($status !== 'active') {
+  redirect('index.php');
+}
+
 $config     = require __DIR__.'/../config/config.php';
 $uploadsUrl = $config['app']['uploads_url'];
 
@@ -73,11 +83,11 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     overflow:hidden;
     background:#f4f4f4;
     width:100%;
-    height:min(420px); /* <- MEDIDA DEL CONTENEDOR DEL CARRUSEL */
+    height:min(420px);
   }
   .car-img{
     width:100%;
-    height:auto;             /* <- LA IMAGEN TOMA EL ALTO DEL CONTENEDOR */
+    height:auto;
     object-fit:cover;
     display:block;
     user-select:none;
@@ -128,11 +138,9 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
   }
   .thumb.active{border-color:#111}
 
-  /* Si hay 1 sola imagen, escondo miniaturas y flechas */
   .carousel[data-count="1"] .car-thumbs{display:none}
   .carousel[data-count="1"] .car-btn{display:none}
 
-  /* Caja de info (opcional, queda prolija) */
   .product-info{
     border:1px solid #eee;
     border-radius:12px;
@@ -202,7 +210,7 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
       </p>
 
       <p style="margin-top:12px">
-        <a class="btn ghost" href="<?= base_url('listings.php') ?>">Volver</a>
+        <a class="btn ghost" href="<?= base_url('profile.php') ?>">Volver</a>
       </p>
     </div>
 
@@ -235,7 +243,6 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     idx = (i + imgs.length) % imgs.length;
     main.src = imgs[idx];
 
-    // actualizar thumbs
     if (thumbsWrap){
       thumbsWrap.querySelectorAll('.thumb').forEach((b, k) => {
         b.classList.toggle('active', k === idx);
@@ -257,13 +264,11 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     setActive(parseInt(btn.dataset.idx, 10));
   });
 
-  // Teclas (opcional)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') setActive(idx - 1);
     if (e.key === 'ArrowRight') setActive(idx + 1);
   });
 
-  // Swipe en móvil
   let startX = null;
   main.addEventListener('touchstart', (e) => {
     startX = e.touches[0].clientX;
@@ -281,7 +286,6 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     }
   }, {passive:true});
 
-  // Init
   setActive(0);
 })();
 </script>

@@ -4,8 +4,7 @@ require_login();
 
 $u = current_user();
 $userId = (int) ($u['id'] ?? 0);
-if (!$userId)
-  redirect(base_url('login.php'));
+if (!$userId) redirect(base_url('login.php'));
 
 $msg = '';
 $err = '';
@@ -24,16 +23,13 @@ if (is_post() && ($_POST['action'] ?? '') === 'update_profile') {
       $err = 'El nombre no puede estar vacío.';
     } else {
       try {
-        // Si users tiene phone
         $up = db()->prepare("UPDATE users SET name=?, phone=? WHERE id=? LIMIT 1");
         $up->execute([$name, $phone, $userId]);
       } catch (Throwable $e) {
-        // fallback si users no tiene phone
         $up = db()->prepare("UPDATE users SET name=? WHERE id=? LIMIT 1");
         $up->execute([$name, $userId]);
       }
 
-      // refrescar sesión
       $_SESSION['user']['name'] = $name;
       $_SESSION['user']['phone'] = $phone;
 
@@ -84,7 +80,6 @@ if (is_post() && ($_POST['action'] ?? '') === 'cancel_booking') {
   } else {
     $bookingId = (int) ($_POST['booking_id'] ?? 0);
 
-    // Verificar que la reserva sea del usuario y esté pending
     $st = db()->prepare("
       SELECT id
       FROM bookings
@@ -103,28 +98,85 @@ if (is_post() && ($_POST['action'] ?? '') === 'cancel_booking') {
       ")->execute([$bookingId]);
 
       $msg = 'Reserva cancelada correctamente.';
-      // volver a reservas
       header('Location: ' . base_url('profile.php?tab=reservas'));
       exit;
     }
   }
 }
 
+/* =========================
+   CAMBIAR ESTADO ANUNCIO (active <-> paused)
+========================= */
+if (is_post() && ($_POST['action'] ?? '') === 'toggle_listing_status') {
+  if (!csrf_check($_POST['csrf'] ?? '')) {
+    $err = 'CSRF inválido.';
+  } else {
+    $listingId = (int) ($_POST['listing_id'] ?? 0);
+
+    $st = db()->prepare("SELECT status FROM listings WHERE id=? AND user_id=? LIMIT 1");
+    $st->execute([$listingId, $userId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+
+    if (!$row) {
+      $err = 'No se encontró el anuncio.';
+    } else {
+      $current = (string)($row['status'] ?? 'active');
+
+      if ($current === 'deleted') {
+        $err = 'No podés cambiar el estado de un anuncio eliminado.';
+      } else {
+        $newStatus = ($current === 'active') ? 'paused' : 'active';
+        db()->prepare("UPDATE listings SET status=? WHERE id=? AND user_id=? LIMIT 1")
+          ->execute([$newStatus, $listingId, $userId]);
+
+        $msg = 'Estado del anuncio actualizado.';
+        header('Location: ' . base_url('profile.php?tab=anuncios'));
+        exit;
+      }
+    }
+  }
+}
+
+/* =========================
+   ELIMINAR ANUNCIO (soft delete -> status=deleted)
+========================= */
+if (is_post() && ($_POST['action'] ?? '') === 'delete_listing') {
+  if (!csrf_check($_POST['csrf'] ?? '')) {
+    $err = 'CSRF inválido.';
+  } else {
+    $listingId = (int) ($_POST['listing_id'] ?? 0);
+
+    $st = db()->prepare("SELECT id FROM listings WHERE id=? AND user_id=? LIMIT 1");
+    $st->execute([$listingId, $userId]);
+
+    if (!$st->fetch()) {
+      $err = 'No se puede eliminar este anuncio.';
+    } else {
+      db()->prepare("UPDATE listings SET status='deleted' WHERE id=? AND user_id=? LIMIT 1")
+        ->execute([$listingId, $userId]);
+
+      $msg = 'Anuncio eliminado.';
+      header('Location: ' . base_url('profile.php?tab=anuncios'));
+      exit;
+    }
+  }
+}
 
 /* =========================
    MIS ANUNCIOS
+   (Ocultamos deleted para que no moleste en la lista)
 ========================= */
 $stListings = db()->prepare("
   SELECT id, title, price_per_day, status
   FROM listings
-  WHERE user_id=?
+  WHERE user_id=? AND status <> 'deleted'
   ORDER BY id DESC
 ");
 $stListings->execute([$userId]);
 $myListings = $stListings->fetchAll(PDO::FETCH_ASSOC);
 
 /* =========================
-   MIS RESERVAS (según tu BD)
+   MIS RESERVAS
 ========================= */
 $stBookings = db()->prepare("
   SELECT
@@ -147,203 +199,72 @@ $myBookings = $stBookings->fetchAll(PDO::FETCH_ASSOC);
 $tab = $_GET['tab'] ?? 'reservas';
 $tab = in_array($tab, ['reservas', 'anuncios', 'datos'], true) ? $tab : 'reservas';
 
-// refresco user (por si editaste)
 $u = current_user();
 ?>
 <!doctype html>
 <html lang="es">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Mi cuenta — Footy</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <style>
-    .wrap {
-      max-width: 1100px;
-      margin: 24px auto;
-      padding: 16px
+    .wrap { max-width: 1100px; margin: 24px auto; padding: 16px }
+    .hello { margin: 0 0 14px; font-size: 28px }
+    .tabs { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 16px }
+    .tabbtn{
+      border:1px solid #111; background:#fff; color:#111;
+      padding:10px 14px; border-radius:8px; cursor:pointer;
+      font-weight:600; font-family:Poppins,system-ui,-apple-system,sans-serif; font-size:medium;
     }
+    .tabbtn.active{ background:#111; color:#fff }
+    .panel{ display:none }
+    .panel.active{ display:block }
+    .card{ border:1px solid #ddd; border-radius:14px; padding:16px; background:#fff }
+    .table-wrap{ overflow:auto }
+    table{ width:100%; border-collapse:collapse }
+    th,td{ padding:10px; border-bottom:1px solid #eee; text-align:left; white-space:nowrap }
+    th{ font-weight:700 }
+    .muted{ color:#666; font-size:14px }
+    .alert{ padding:10px; border-radius:10px; border:1px solid #ddd; background:#fff; margin:10px 0 }
+    .alert.ok{ background:#e6ffed; border-color:#a6f3a6 }
+    .alert.err{ background:#ffecec; border-color:#f5aca6 }
+    .row{ display:flex; gap:12px; flex-wrap:wrap }
+    .row>*{ flex:1 1 240px }
+    label{ display:block; font-weight:700; margin:10px 0 6px }
+    input{ width:100%; padding:10px; border:1px solid #ccc; border-radius:8px }
 
-    .hello {
-      margin: 0 0 14px;
-      font-size: 28px
+    .btn{
+      display:inline-block; padding:10px 14px; border-radius:8px;
+      background:#111; color:#fff; text-decoration:none; border:0; cursor:pointer;
+      font-family:Poppins,system-ui,-apple-system,sans-serif; font-size:medium;
     }
+    .btn.ghost{ background:#fff; color:#111; border:1px solid #111 }
+    .btn.small{ padding:8px 10px; font-size:13px }
+    .btn.danger{ background:#b11a1a; color:#fff }
+    .btn.danger:hover{ filter:brightness(0.95) }
 
-    .tabs {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 10px 0 16px
-    }
+    .badge{ display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; background:#111; color:#fff }
+    .badge.paused{ background:#c07a00 }
+    .badge.deleted{ background:#b11a1a }
+    .badge.cancelled{ background:#999 }
 
-    .tabbtn {
-      border: 1px solid #111;
-      background: #fff;
-      color: #111;
-      padding: 10px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-family: Poppins, system-ui, -apple-system, sans-; font-size: medium;
-    }
-
-    .tabbtn.active {
-      background: #111;
-      color: #fff
-    }
-
-    .panel {
-      display: none
-    }
-
-    .panel.active {
-      display: block
-    }
-
-    .card {
-      border: 1px solid #ddd;
-      border-radius: 14px;
-      padding: 16px;
-      background: #fff
-    }
-
-    .table-wrap {
-      overflow: auto
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse
-    }
-
-    th,
-    td {
-      padding: 10px;
-      border-bottom: 1px solid #eee;
-      text-align: left;
-      white-space: nowrap
-    }
-
-    th {
-      font-weight: 700
-    }
-
-    .muted {
-      color: #666;
-      font-size: 14px
-    }
-
-    .alert {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid #ddd;
-      background: #fff;
-      margin: 10px 0
-    }
-
-    .alert.ok {
-      background: #e6ffed;
-      border-color: #a6f3a6
-    }
-
-    .alert.err {
-      background: #ffecec;
-      border-color: #f5aca6
-    }
-
-    .row {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap
-    }
-
-    .row>* {
-      flex: 1 1 240px
-    }
-
-    label {
-      display: block;
-      font-weight: 700;
-      margin: 10px 0 6px
-    }
-
-    input {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 8px
-    }
-
-    .btn {
-      display: inline-block;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: #111;
-      color: #fff;
-      text-decoration: none;
-      border: 0;
-      cursor: pointer
-      font-family: Poppins, system-ui, -apple-system, sans-; font-size: medium;
-    }
-
-    .btn.ghost {
-      background: #fff;
-      color: #111;
-      border: 1px solid #111
-    }
-
-    .btn.small {
-      padding: 8px 10px;
-      font-size: 13px
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 4px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: #111;
-      color: #fff
-    }
-
-    .badge.paused {
-      background: #c07a00
-    }
-
-    .badge.deleted {
-      background: #b11a1a
-    }
-
-    .actions-inline {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap
-    }
-
-    .badge.cancelled {
-      background: #999
-    }
+    .actions-inline{ display:flex; gap:8px; flex-wrap:wrap; align-items:center }
   </style>
 </head>
 
 <body>
-
   <?php include __DIR__ . '/partials_nav2.php'; ?>
 
   <main class="wrap">
     <h1 class="hello">Hola, <?= sanitize($u['name'] ?? '') ?></h1>
 
-    <?php if ($msg): ?>
-      <div class="alert ok">✅ <?= sanitize($msg) ?></div><?php endif; ?>
-    <?php if ($err): ?>
-      <div class="alert err">⚠️ <?= sanitize($err) ?></div><?php endif; ?>
+    <?php if ($msg): ?><div class="alert ok">✅ <?= sanitize($msg) ?></div><?php endif; ?>
+    <?php if ($err): ?><div class="alert err">⚠️ <?= sanitize($err) ?></div><?php endif; ?>
 
     <div class="tabs" role="tablist">
-      <button class="tabbtn <?= $tab === 'reservas' ? 'active' : '' ?>" type="button" data-tab="reservas">Mis
-        reservas</button>
-      <button class="tabbtn <?= $tab === 'anuncios' ? 'active' : '' ?>" type="button" data-tab="anuncios">Mis
-        anuncios</button>
+      <button class="tabbtn <?= $tab === 'reservas' ? 'active' : '' ?>" type="button" data-tab="reservas">Mis reservas</button>
+      <button class="tabbtn <?= $tab === 'anuncios' ? 'active' : '' ?>" type="button" data-tab="anuncios">Mis anuncios</button>
       <button class="tabbtn <?= $tab === 'datos' ? 'active' : '' ?>" type="button" data-tab="datos">Mis datos</button>
     </div>
 
@@ -358,10 +279,6 @@ $u = current_user();
           <div class="table-wrap">
             <table>
               <thead>
-                <th>Estado</th>
-                <th>Acciones</th>
-
-
                 <tr>
                   <th>Objeto</th>
                   <th>Desde</th>
@@ -369,6 +286,7 @@ $u = current_user();
                   <th>Días</th>
                   <th>Total</th>
                   <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -384,35 +302,27 @@ $u = current_user();
                     <td><?= (int) ($b['days'] ?? 0) ?></td>
                     <td>€<?= number_format((float) ($b['total_amount'] ?? 0), 2) ?></td>
                     <td>
-                      <span class="badge <?= $b['status'] === 'cancelled' ? 'cancelled' : '' ?>">
-                        <?= sanitize($b['status']) ?>
+                      <span class="badge <?= ($b['status'] ?? '') === 'cancelled' ? 'cancelled' : '' ?>">
+                        <?= sanitize($b['status'] ?? '') ?>
                       </span>
                     </td>
-
-                    <td><?= sanitize($b['status'] ?? '') ?></td>
                     <td>
-                      <?php if ($b['status'] === 'pending'): ?>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap">
-                          <!-- MODIFICAR -->
-                          <a class="btn small ghost" href="<?= base_url('booking-edit.php?id=' . (int) $b['id']) ?>">
-                            Modificar
-                          </a>
+                      <?php if (($b['status'] ?? '') === 'pending'): ?>
+                        <div class="actions-inline">
+                          <a class="btn small ghost" href="<?= base_url('booking-edit.php?id=' . (int) $b['id']) ?>">Modificar</a>
 
-                          <!-- CANCELAR -->
                           <form method="post" action="<?= base_url('profile.php?tab=reservas') ?>"
-                            onsubmit="return confirm('¿Cancelar esta reserva?')" style="margin:0">
+                                onsubmit="return confirm('¿Cancelar esta reserva?')" style="margin:0">
                             <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                             <input type="hidden" name="action" value="cancel_booking">
                             <input type="hidden" name="booking_id" value="<?= (int) $b['id'] ?>">
-                            <button class="btn small danger">Cancelar</button>
+                            <button class="btn small danger" type="submit">Cancelar</button>
                           </form>
                         </div>
                       <?php else: ?>
                         —
                       <?php endif; ?>
                     </td>
-
-
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -443,8 +353,8 @@ $u = current_user();
               <tbody>
                 <?php foreach ($myListings as $l): ?>
                   <?php
-                  $status = (string) ($l['status'] ?? 'active');
-                  $badgeClass = $status === 'paused' ? 'paused' : ($status === 'deleted' ? 'deleted' : '');
+                    $status = (string) ($l['status'] ?? 'active');
+                    $badgeClass = $status === 'paused' ? 'paused' : '';
                   ?>
                   <tr>
                     <td>
@@ -452,15 +362,42 @@ $u = current_user();
                         <?= sanitize($l['title'] ?? '') ?>
                       </a>
                     </td>
-                    <td>€<?= number_format((float) $l['price_per_day'], 2) ?>/día</td>
+                    <td>€<?= number_format((float) ($l['price_per_day'] ?? 0), 2) ?>/día</td>
                     <td><span class="badge <?= $badgeClass ?>"><?= sanitize($status) ?></span></td>
+
                     <td>
                       <div class="actions-inline">
-                        <a class="btn small ghost"
-                          href="<?= base_url('my-listing-edit.php?id=' . (int) $l['id']) ?>">Editar</a>
-                        <a class="btn small ghost"
-                          href="<?= base_url('my-listing-images.php?listing_id=' . (int) $l['id']) ?>">Imágenes</a>
+                        <a class="btn small ghost" href="<?= base_url('my-listing-edit.php?id=' . (int) $l['id']) ?>">Editar</a>
+                        <a class="btn small ghost" href="<?= base_url('my-listing-images.php?listing_id=' . (int) $l['id']) ?>">Imágenes</a>
                         <a class="btn small ghost" href="<?= base_url('listing.php?id=' . (int) $l['id']) ?>">Ver</a>
+
+                        <!-- CAMBIAR ESTADO -->
+                        <form method="post" action="<?= base_url('profile.php?tab=anuncios') ?>" style="margin:0">
+                          <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                          <input type="hidden" name="action" value="toggle_listing_status">
+                          <input type="hidden" name="listing_id" value="<?= (int) $l['id'] ?>">
+                          <button class="btn small ghost" type="submit">
+                            <?= $status === 'active' ? 'Pausar' : 'Activar' ?>
+                          </button>
+                        </form>
+
+                        <!-- ELIMINAR con confirmación inline -->
+                        <button class="btn small danger js-ask-delete" type="button" data-id="<?= (int) $l['id'] ?>">
+                          Eliminar
+                        </button>
+
+                        <span class="js-confirm-box" id="confirm-<?= (int) $l['id'] ?>" style="display:none;gap:6px;align-items:center">
+                          <span class="muted">¿Seguro?</span>
+
+                          <form method="post" action="<?= base_url('profile.php?tab=anuncios') ?>" style="margin:0">
+                            <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                            <input type="hidden" name="action" value="delete_listing">
+                            <input type="hidden" name="listing_id" value="<?= (int) $l['id'] ?>">
+                            <button class="btn small danger" type="submit">Sí</button>
+                          </form>
+
+                          <button class="btn small ghost js-cancel-delete" type="button" data-id="<?= (int) $l['id'] ?>">No</button>
+                        </span>
                       </div>
                     </td>
                   </tr>
@@ -494,12 +431,8 @@ $u = current_user();
 
           <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn" type="submit">Guardar cambios</button>
-            <a class="btn ghost" href="<?= base_url('profile.php') ?>">
-              Cancelar
-            </a>
+            <a class="btn ghost" href="<?= base_url('profile.php') ?>">Cancelar</a>
           </div>
-
-
         </form>
 
         <hr style="margin:18px 0;border:none;border-top:1px solid #eee">
@@ -548,6 +481,7 @@ $u = current_user();
         b.classList.toggle('active', active);
         b.setAttribute('aria-selected', active ? 'true' : 'false');
       });
+
       Object.entries(panels).forEach(([k, p]) => {
         p.classList.toggle('active', k === name);
       });
@@ -562,8 +496,26 @@ $u = current_user();
     const url = new URL(window.location.href);
     const tab = url.searchParams.get('tab');
     if (tab && panels[tab]) openTab(tab);
+
+    // Confirmación inline para eliminar anuncio
+    document.querySelectorAll('.js-ask-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        btn.style.display = 'none';
+        const box = document.getElementById('confirm-' + id);
+        if (box) box.style.display = 'inline-flex';
+      });
+    });
+
+    document.querySelectorAll('.js-cancel-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const box = document.getElementById('confirm-' + id);
+        if (box) box.style.display = 'none';
+        const ask = document.querySelector('.js-ask-delete[data-id="' + id + '"]');
+        if (ask) ask.style.display = 'inline-block';
+      });
+    });
   </script>
-
 </body>
-
 </html>

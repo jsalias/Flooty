@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/uploads.php';
 
+
 /**
  * Crea un listing sin columna 'images' y sube fotos a listing_images.
  * La primera imagen queda como portada (is_cover=1).
@@ -60,25 +61,51 @@ function create_listing(array $data, array $files): array {
 }
 
 /**
- * Obtiene un listing (sin columna images) + dueño y listado de imágenes desde listing_images.
- * Devuelve 'images' como arreglo de paths para compatibilidad en vistas.
+ * Obtiene un listing + dueño + imágenes desde listing_images.
+ *
+ * Reglas de visibilidad:
+ * - Público (no logueado): SOLO status='active'
+ * - Logueado y dueño: active/paused (pero NO deleted)
+ * - Logueado pero NO dueño: SOLO active
  */
 function get_listing(int $id): ?array {
+  $user = current_user();
+  $uid  = (int)($user['id'] ?? 0);
+
+  // 1) Traer el listing y dueño
   $stmt = db()->prepare('
     SELECT l.*, u.name AS owner_name, u.avatar AS owner_avatar
     FROM listings l
     JOIN users u ON u.id = l.user_id
-    WHERE l.id = ? AND l.status <> "deleted"
+    WHERE l.id = ?
     LIMIT 1
   ');
   $stmt->execute([$id]);
   $row = $stmt->fetch(PDO::FETCH_ASSOC);
   if (!$row) return null;
 
-  // Traer imágenes desde listing_images
-  $imgs = db()->prepare("SELECT path, is_cover FROM listing_images WHERE listing_id = ? ORDER BY is_cover DESC, id ASC");
+  $status = (string)($row['status'] ?? '');
+  $ownerId = (int)($row['user_id'] ?? 0);
+
+  // 2) Aplicar reglas de visibilidad
+  // Nunca mostrar deleted
+  if ($status === 'deleted') return null;
+
+  // Si NO es dueño -> solo active
+  if ($uid === 0 || $uid !== $ownerId) {
+    if ($status !== 'active') return null;
+  }
+  // Si es dueño -> puede ver active y paused (ya filtramos deleted arriba)
+
+  // 3) Traer imágenes desde listing_images
+  $imgs = db()->prepare("
+    SELECT path, is_cover
+    FROM listing_images
+    WHERE listing_id = ?
+    ORDER BY is_cover DESC, id ASC
+  ");
   $imgs->execute([$id]);
-  $row['images'] = $imgs->fetchAll(PDO::FETCH_ASSOC); // cada elemento: ['path'=>..., 'is_cover'=>0/1]
+  $row['images'] = $imgs->fetchAll(PDO::FETCH_ASSOC);
 
   return $row;
 }
@@ -92,7 +119,6 @@ function search_listings(?string $q, ?int $cat, ?string $city): array {
   $params = [];
 
   if ($q) {
-    // Si no tenés FULLTEXT, cambiamos a LIKE sobre título+desc
     $where[] = '(l.title LIKE ? OR l.description LIKE ?)';
     $params[] = "%{$q}%";
     $params[] = "%{$q}%";
@@ -108,7 +134,6 @@ function search_listings(?string $q, ?int $cat, ?string $city): array {
     $params[] = "%{$city}%";
   }
 
-  // Portada por JOIN (is_cover=1)
   $sql = "
     SELECT
       l.id, l.user_id, l.title, l.description, l.price_per_day, l.city, l.status, l.lat, l.lng, l.created_at,
@@ -127,16 +152,20 @@ function search_listings(?string $q, ?int $cat, ?string $city): array {
 
   $st = db()->prepare($sql);
   $st->execute($params);
-  $rows = $st->fetchAll(PDO::FETCH_ASSOC);
-
-  return $rows;
+  return $st->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**
  * Listado de mis anuncios (usuario logueado).
+ * (Opcional) oculta deleted.
  */
 function my_listings(int $uid): array {
-  $st = db()->prepare('SELECT id, title, status, price_per_day FROM listings WHERE user_id = ? ORDER BY id DESC');
+  $st = db()->prepare("
+    SELECT id, title, status, price_per_day
+    FROM listings
+    WHERE user_id = ? AND status <> 'deleted'
+    ORDER BY id DESC
+  ");
   $st->execute([$uid]);
   return $st->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -148,6 +177,10 @@ function update_listing_status(int $id, string $status): void {
   $allowed = ['active', 'paused', 'deleted'];
   if (!in_array($status, $allowed, true)) return;
 
+  $user = current_user();
+  $uid = (int)($user['id'] ?? 0);
+  if (!$uid) return;
+
   $st = db()->prepare('UPDATE listings SET status = ? WHERE id = ? AND user_id = ?');
-  $st->execute([$status, $id, current_user()['id']]);
+  $st->execute([$status, $id, $uid]);
 }

@@ -6,22 +6,19 @@ return [
     'host' => '127.0.0.1',
     'port' => 3306,
     'name' => 'footy',
-    'user' => 'root', // XAMPP por defecto
-    'pass' => '',     // XAMPP por defecto
+    'user' => 'root',
+    'pass' => '',
     'charset' => 'utf8mb4'
   ],
 
   'app' => [
-    // URL base del frontend público
     'base_url'    => 'http://localhost/footy/public',
 
-    // 📁 Ruta FÍSICA real en disco (PHP escribe acá)
-    // C:\xampp\htdocs\footy\uploads
-    'uploads_dir' => dirname(__DIR__) . '/uploads',
+    // 📁 PHP guarda en /public/uploads
+    'uploads_dir' => dirname(__DIR__) . '/public/uploads',
 
-    // 🌐 Ruta PÚBLICA para el navegador
-    // http://localhost/footy/uploads
-    'uploads_url' => '/footy/uploads'
+    // 🌐 El navegador accede a lo MISMO
+    'uploads_url' => '/footy/public/uploads'
   ],
 
   'security' => [

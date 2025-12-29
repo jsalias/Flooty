@@ -20,11 +20,7 @@ body{margin:0;font-family:Poppins,system-ui,-apple-system,sans-serif;color:var(-
 .input,select,textarea{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-family:inherit}
 .label{font-size:14px;margin:6px 0}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.logo {
-  width: 40px;   /* ajustás el tamaño */
-  height: auto;
-  margin-right: 8px;
-}
+
 @media(max-width:700px){.form-row{grid-template-columns:1fr}}
 .footer{margin-top:40px;padding:24px;background:#fafafa;border-top:1px solid #eee}
 .table{width:100%;border-collapse:collapse}
@@ -124,6 +120,9 @@ body{margin:0;font-family:Poppins,system-ui,-apple-system,sans-serif;color:var(-
   border-radius:12px;   /* redondeo propio */
   display:block;
 }
+
+
+
 
 
 

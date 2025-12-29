@@ -49,7 +49,7 @@ $u = current_user();
 
   <div class="nav-left">
     <a href="<?= base_url('index.php') ?>" class="navbar-logo">FLOOTY</a>
-    <a href="<?= base_url('listings.php') ?>">Explorar</a>
+    <!-- <a href="<?= base_url('listings.php') ?>">Explorar</a> -->
   </div>
 
   <div class="nav-right">

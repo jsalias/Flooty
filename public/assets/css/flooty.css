@@ -1,0 +1,340 @@
+:root {
+  --flooty-green: #5DBB63;
+  --flooty-green-dark: #28934B;
+  --flooty-border: #e0e0e0;
+}
+
+/* ================= NAV ================= */
+.flooty-nav {
+  width: 100%;
+  background: #fff;
+  border-bottom: 1px solid var(--flooty-border);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  font-family: 'Poppins', Arial, sans-serif;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.flooty-nav-inner {
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 24px 8px;
+  border-bottom: 1px solid var(--flooty-border);
+}
+
+/* ================= LOGO ================= */
+.flooty-logo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--flooty-green-dark);
+  text-decoration: none;
+  font-size: 1.8rem;
+}
+
+.flooty-logo-img {
+  width: 50px;
+  height: 50px;
+  background: var(--flooty-green);
+  border-radius: 12px;
+}
+
+/* ================= SEARCH ================= */
+.flooty-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 350px;
+  max-width: 820px;
+  height: 44px;
+  margin: 0 20px;
+  background: #fff;
+  border: 1.7px solid var(--flooty-border);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.flooty-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 0 14px;
+  font-size: 1rem;
+  background: transparent;
+}
+
+.flooty-search button {
+  border: none;
+  background: none;
+  font-size: 1.2rem;
+  padding: 0 7px;
+  cursor: pointer;
+  color: #999;
+}
+
+/* ================= BUTTONS ================= */
+.flooty-btn-outline {
+  width: 320px;
+  border: 2px solid var(--flooty-green);
+  background: #fff;
+  color: var(--flooty-green-dark);
+  border-radius: 10px;
+  padding: 6px;
+  font-weight: 300;
+  font-size: 0.95rem;
+  margin: auto;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+
+.flooty-btn-outline:hover {
+  background: var(--flooty-green);
+  color: #fff;
+}
+
+.flooty-btn {
+  background: var(--flooty-green);
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 26px 10px 16px;
+  font-weight: 600;
+  border: none;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: background .2s;
+}
+
+.flooty-btn:hover {
+  background: var(--flooty-green-dark);
+}
+
+.flooty-btn-plus {
+  font-size: 1.3em;
+}
+
+/* ================= CATEGORIES ================= */
+.flooty-cats {
+  width: 100%;
+  display: flex;
+  gap: 18px;
+  padding: 4px 28px 7px;
+  font-size: 1.08rem;
+  overflow-x: auto;
+  background: #fff;
+}
+
+.flooty-cats a {
+  color: #555;
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  transition: background .2s;
+}
+
+.flooty-cats a:hover {
+  background: var(--flooty-green);
+  color: #fff;
+}
+
+/* ================= DROPDOWN ================= */
+.flooty-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.flooty-dropdown-toggle {
+  background: #fff;
+  color: #555;
+  border: 1px solid var(--flooty-border);
+  border-radius: 5px;
+  padding: 6px 16px;
+  font-size: 1.05em;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.flooty-dropdown-toggle:hover,
+.flooty-dropdown-toggle.active {
+  background: var(--flooty-green);
+  color: #fff;
+}
+
+.flooty-dropdown-menu {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 120%;
+  min-width: 220px;
+  max-height: 380px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--flooty-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.09);
+  z-index: 9999;
+}
+
+.flooty-dropdown-menu a {
+  display: block;
+  padding: 12px 18px;
+  color: #555;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+
+.flooty-dropdown-menu a:hover,
+.flooty-dropdown-menu a.active {
+  background: var(--flooty-green);
+  color: #fff;
+}
+
+.flooty-dropdown.open .flooty-dropdown-menu {
+  display: block;
+}
+
+/* ================= SELECT ================= */
+.flooty-select-cat-form {
+  display: inline-block;
+  margin-right: 18px;
+}
+
+.flooty-select-cat {
+  min-width: 220px;
+  padding: 10px;
+  font-size: 1.07em;
+  border: 1.7px solid var(--flooty-border);
+  background: #fff;
+  color: #333;
+  outline: none;
+}
+
+/* ================= ICON ================= */
+.lupa {
+  width: 30px;
+  height: 30px;
+  margin-right: 18px;
+}
+
+/* ================= RESPONSIVE ================= */
+@media (max-width: 900px) {
+  .flooty-nav-inner,
+  .flooty-cats {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
+  }
+
+  .flooty-logo-img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .flooty-btn,
+  .flooty-btn-outline {
+    font-size: 0.95em;
+    padding: 8px 13px;
+  }
+
+  .flooty-search {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 650px) {
+  .flooty-nav-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 7px;
+  }
+
+  .flooty-search {
+    width: 100%;
+    margin: 8px 0;
+  }
+
+  .flooty-cats {
+    font-size: 0.97em;
+  }
+}
+
+/*footer*/
+/* ================= FOOTER ================= */
+
+.flooty-footer {
+  background: #0f172a; /* azul oscuro elegante */
+  color: #cbd5e1;
+  margin-top: 48px;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+.flooty-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px;
+}
+
+.flooty-footer-col h4 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.flooty-footer-col ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.flooty-footer-col li {
+  margin-bottom: 8px;
+}
+
+.flooty-footer-col a {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: color .2s;
+}
+
+.flooty-footer-col a:hover {
+  color: #5DBB63; /* verde Flooty */
+}
+
+.flooty-footer-brand {
+  font-size: 1.6rem;
+  color: #5DBB63;
+  margin-bottom: 8px;
+}
+
+.flooty-footer-text {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 320px;
+}
+
+.flooty-footer-bottom {
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding: 14px 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .flooty-footer-inner {
+    padding: 28px 16px;
+  }
+}
