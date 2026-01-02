@@ -111,32 +111,42 @@ function get_listing(int $id): ?array {
 }
 
 /**
- * Busca listings activos. Devuelve cover_path por LEFT JOIN a listing_images.
- * Firma: ($q, $cat, $city) para ser compatible con tu uso actual.
+ * Busca listings activos según filtros: palabra clave, categoría, ciudad y precio máximo.
  */
-function search_listings(?string $q, ?int $cat, ?string $city): array {
+function search_listings(?string $q, ?int $cat, ?string $city, ?float $max_price = null): array {
   $where  = ['l.status = "active"'];
   $params = [];
 
-  if ($q) {
+  // Filtro por palabra clave (puede venir null o '')
+  if ($q !== null && $q !== '') {
     $where[] = '(l.title LIKE ? OR l.description LIKE ?)';
     $params[] = "%{$q}%";
     $params[] = "%{$q}%";
   }
 
-  if ($cat) {
+  // Filtro por categoría
+  if ($cat !== null && $cat > 0) {
     $where[] = 'l.category_id = ?';
     $params[] = $cat;
   }
 
-  if ($city) {
+  // Filtro por ciudad (puede venir null o '')
+  if ($city !== null && $city !== '') {
     $where[] = 'l.city LIKE ?';
     $params[] = "%{$city}%";
   }
 
+  // Filtro por precio máximo (puede venir null)
+  if ($max_price !== null && $max_price > 0) {
+    $where[] = 'l.price_per_day <= ?';
+    $params[] = $max_price;
+  }
+
+  // Siempre hay al menos 1 condición por el status
   $sql = "
     SELECT
-      l.id, l.user_id, l.title, l.description, l.price_per_day, l.city, l.status, l.lat, l.lng, l.created_at,
+      l.id, l.user_id, l.title, l.description, l.price_per_day,
+      l.city, l.status, l.created_at,
       cov.path AS cover_path
     FROM listings l
     LEFT JOIN (
@@ -145,15 +155,16 @@ function search_listings(?string $q, ?int $cat, ?string $city): array {
       WHERE is_cover = 1
       GROUP BY listing_id
     ) AS cov ON cov.listing_id = l.id
-    " . (count($where) ? "WHERE ".implode(' AND ', $where) : '') . "
+    WHERE " . implode(' AND ', $where) . "
     ORDER BY l.id DESC
-    LIMIT 50
+    LIMIT 500
   ";
 
   $st = db()->prepare($sql);
   $st->execute($params);
   return $st->fetchAll(PDO::FETCH_ASSOC);
 }
+
 
 /**
  * Listado de mis anuncios (usuario logueado).

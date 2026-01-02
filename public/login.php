@@ -31,7 +31,7 @@ if (is_post()) {
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-<?php include __DIR__ . '/partials_nav.php'; ?>
+<?php include __DIR__ . '/partials_nav_login.php'; ?>
 
 <main class="container" style="max-width:520px;margin:24px auto;padding:16px">
   <h1>Iniciar sesión</h1>

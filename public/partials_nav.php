@@ -57,8 +57,8 @@ $u = current_user();
       <a href="<?= base_url('profile.php') ?>">Mi Cuenta</a>
       <a href="<?= base_url('logout.php') ?>">Cerrar sesión</a>
     <?php else: ?>
-      <a href="<?= base_url('login.php') ?>">Iniciar sesión</a>
-      <a href="<?= base_url('register.php') ?>">Registrarse</a>
+      <!-- <a href="<?= base_url('login.php') ?>">Iniciar sesión</a>
+      <a href="<?= base_url('register.php') ?>">Registrarse</a> -->
       <a  href="<?= base_url('profile.php') ?>">Mi cuenta</a>
 
     <?php endif; ?>
