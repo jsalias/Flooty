@@ -48,6 +48,7 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= sanitize($item['title']) ?> — Footy</title>
 <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/flooty.css">
 
 <style>
   .search-box{margin:18px 0;padding:16px;border:1px solid #ddd;border-radius:12px}
@@ -57,15 +58,19 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
   .btn.ghost{background:#fff;color:#111;border:1px solid #111}
 
   /* ===== Layout 50/50 ===== */
-  .product-layout{
-    display:flex;
-    gap:24px;
-    align-items:flex-start;
-    margin-top:14px;
-  }
+ .product-layout {
+  display: flex;
+  gap: 16px;              /* achicamos separación */
+  align-items: flex-start;
+  margin-top: 14px;
+  max-width: 1000px; 
+  height: 430px;  /* 👈 CLAVE */
+}
+
   .product-media,
   .product-info{
     flex:1;
+    height: 290px;
   }
   .product-media{
     max-width:50%;
@@ -83,7 +88,7 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     overflow:hidden;
     background:#f4f4f4;
     width:100%;
-    height:min(420px);
+    height:min(350px);
   }
   .car-img{
     width:100%;
@@ -147,6 +152,15 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     padding:16px;
     background:#fff;
   }
+  .botones{
+    display: flex;
+    flex-direction: row;
+ 
+  
+  }
+  .bt{
+    margin-right: 15px;
+  }
 </style>
 </head>
 
@@ -202,16 +216,17 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
       <?php endif; ?>
 
       <p>Dueño: <?= sanitize($item['owner_name']) ?></p>
-
+        <div class="botones">
       <p style="margin-top:12px">
-        <a class="btn" href="<?= base_url('booking.php?listing_id='.(int)$item['id']) ?>">
+        <a class="btn bt" href="<?= base_url('booking.php?listing_id='.(int)$item['id']) ?>">
           Reservar
         </a>
       </p>
 
       <p style="margin-top:12px">
-        <a class="btn ghost" href="<?= base_url('profile.php') ?>">Volver</a>
+        <a class="btn bt " href="<?= base_url('index.php') ?>">Volver</a>
       </p>
+      </div>
     </div>
 
   </div>
@@ -225,6 +240,10 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
     </form>
   </div>
 </main>
+<?php
+$footerPath = __DIR__ . '/partials_footer.php';
+if (file_exists($footerPath)) include $footerPath;
+?>
 
 <script>
 /* ===== Carrusel JS ===== */
@@ -288,6 +307,40 @@ $coverUrl = $imgUrls[0] ?? "https://picsum.photos/seed/$id/800/600";
 
   setActive(0);
 })();
+
+function attachLikeHandlers() {
+  document.querySelectorAll('.card-like').forEach(btn => {
+    if (btn.dataset.hasHandler) return;
+    btn.dataset.hasHandler = "1";
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const btn = this;
+      const article = btn.closest('.card');
+      const listingId = article.dataset.lid; // <- IMPORTANTE que exista data-lid
+
+      const liked = btn.classList.toggle('liked');
+      const img = btn.querySelector('.like-icon');
+      img.src = liked ? 'assets/img/liked.png' : 'assets/img/like.png';
+
+      fetch('../api/favorites.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'listing_id=' + encodeURIComponent(listingId) + '&action=' + (liked ? 'add' : 'remove')
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.ok) {
+          btn.classList.toggle('liked');
+          img.src = !liked ? 'assets/img/liked.png' : 'assets/img/like.png';
+          alert(data.error || 'Error');
+        }
+      });
+    });
+  });
+}
+
+// Llama al cargar la página
+attachLikeHandlers();
 </script>
 
 <script src="assets/js/app.js"></script>

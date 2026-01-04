@@ -11,6 +11,14 @@ $u = current_user();
 // 1) Categorías
 $cats = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+// 1.1) IDs favoritos del usuario logueado
+$favIds = [];
+if ($u) {
+  $stFav = db()->prepare("SELECT listing_id FROM user_favorites WHERE user_id = ?");
+  $stFav->execute([$u['id']]);
+  $favIds = array_map('intval', array_column($stFav->fetchAll(PDO::FETCH_ASSOC), 'listing_id'));
+}
+
 // 2) Obtener filtros de GET (de los inputs)
 $q         = isset($_GET['q'])         ? trim($_GET['q'])         : null;
 $cat       = isset($_GET['cat'])       && ctype_digit((string)$_GET['cat']) && (int)$_GET['cat'] > 0 ? (int)$_GET['cat'] : null;
@@ -76,6 +84,24 @@ $mostrar = array_slice($items, 0, 8);
     <?php endif; ?>
   </div>
   <nav class="flooty-cats">
+
+  <?php if ($u): ?>
+  <div class="user-bar">
+    <a href="favoritos.php" class="user-bar-item">
+      <svg width="32" height="32" fill="none" stroke="#222" stroke-width="2"><path d="M16 28s-9.14-7.36-12-11.2C1.05 14.12 1 11.45 3.14 9.6 5.68 7.43 9.45 8.03 11.18 10.44L16 17l4.82-6.56C22.55 8.03 26.32 7.43 28.86 9.6 31 11.45 30.95 14.12 28 16.8 25.14 20.64 16 28 16 28z"/></svg>
+      <span>Favoritos</span>
+    </a>
+    <a href="buzon.php" class="user-bar-item">
+      <svg width="32" height="32" fill="none" stroke="#222" stroke-width="2"><rect x="4" y="8" width="24" height="16" rx="4"/><path d="M4 8l12 10L28 8"/></svg>
+      <span>Buzón</span>
+    </a>
+    <a href="profile.php" class="user-bar-item">
+      <img src="<?= htmlspecialchars($u['avatar'] ?? 'assets/img/avatar.png') ?>" alt="Tu avatar" class="user-avatar">
+      <span>Tú</span>
+    </a>
+  </div>
+<?php endif; ?>
+
     <form method="get" action="index.php" class="flooty-select-cat-form">
       <select name="cat" class="flooty-select-cat" onchange="this.form.submit()">
         <option value="">Todas las categorías</option>
@@ -102,33 +128,38 @@ $mostrar = array_slice($items, 0, 8);
       ?>
       </h2>
     </div>
+    
   </nav>
 </header>
 
 <main class="main-grid">
 
   <!-- ===== FILTROS (izquierda) ===== -->
-  <aside class="main-filters">
-    <form method="get" action="index.php" autocomplete="off">
-      <h3 style="color: var(--flooty-green-dark); margin-top:0">Filtrar búsqueda</h3>
-      <label>Palabra clave</label>
-      <input type="text" name="q" class="input" placeholder="Ej: cámara, bici..." value="<?= htmlspecialchars($q ?? '') ?>">
-      <label>Categoría</label>
-      <select name="cat" class="input">
-        <option value="">Todas</option>
-        <?php foreach($cats as $c): ?>
-          <option value="<?= (int)$c['id'] ?>" <?= ($cat === (int)$c['id']) ? 'selected' : '' ?>>
-            <?= htmlspecialchars($c['name']) ?>
-          </option>
-        <?php endforeach; ?>
-      </select>
-      <label>Ciudad</label>
-      <input type="text" name="city" class="input" placeholder="Ej: Málaga" value="<?= htmlspecialchars($city ?? '') ?>">
-      <label>Precio máximo (€)</label>
-      <input type="number" name="max_price" class="input" placeholder="Ej: 100" value="<?= htmlspecialchars($max_price ?? '') ?>">
-      <button class="btn" style="margin-top:14px;width:100%">Filtrar</button>
-    </form>
-  </aside>
+<aside class="main-filters">
+  <form method="get" action="index.php" autocomplete="off">
+    <h3 style="color: var(--flooty-green-dark); margin-top:0">Filtrar búsqueda</h3>
+    <label>Palabra clave</label>
+    <input type="text" name="q" class="input" placeholder="Ej: cámara, bici..." value="<?= htmlspecialchars($_GET['q'] ?? '') ?>">
+    <label>Categoría</label>
+    <select name="cat" class="input">
+      <option value="">Todas</option>
+      <?php foreach($cats as $c): ?>
+        <option value="<?= (int)$c['id'] ?>" <?= (isset($_GET['cat']) && (int)$_GET['cat'] === (int)$c['id']) ? 'selected' : '' ?>>
+          <?= htmlspecialchars($c['name']) ?>
+        </option>
+      <?php endforeach; ?>
+    </select>
+    <label>Ciudad</label>
+    <input type="text" name="city" class="input" placeholder="Ej: Málaga" value="<?= htmlspecialchars($_GET['city'] ?? '') ?>">
+    <label>Precio máximo (€)</label>
+    <input type="number" name="max_price" class="input" placeholder="Ej: 100" value="<?= htmlspecialchars($_GET['max_price'] ?? '') ?>">
+    <div>
+    <button class="btn btn-filtro" style="margin-top:14px;width:100%">Filtrar</button>
+    <button type="button" class="btn btn-filtro" style="margin-top:10px;width:100%" onclick="window.location.href='index.php'">Limpiar filtros</button>
+    </div>
+    
+  </form>
+</aside>
 
   <!-- ===== CARDS DE PRODUCTOS (centro) ===== -->
   <section class="main-cards">
@@ -142,8 +173,9 @@ $mostrar = array_slice($items, 0, 8);
           $imgUrl = $path
             ? ((strpos($path, 'http') === 0) ? $path : ($uploadsUrl . '/' . ltrim($path, '/')))
             : ('https://picsum.photos/seed/' . $lid . '/600/400');
+          $isFav = in_array($lid, $favIds); // <-- FAVORITO O NO
         ?>
-         <article class="card">
+         <article class="card" data-lid="<?= $lid ?>">
             <div class="card-img-wrap"
                 onclick="window.location.href='<?= base_url('listing.php?id=' . $lid) ?>'"
                 style="cursor:pointer;">
@@ -158,8 +190,12 @@ $mostrar = array_slice($items, 0, 8);
                   <?= !empty($it['city']) ? ' · ' . sanitize($it['city']) : '' ?>
                 </div>
                 <div class="card-actions" style="justify-content: flex-end;">
-                  <button class="card-like" type="button" aria-label="Me gusta">
-                    <img src="assets/img/like.png" alt="Me gusta" class="like-icon">
+                  <button class="card-like<?= $isFav ? ' liked' : '' ?>"
+                          type="button"
+                          aria-label="Me gusta">
+                    <img src="assets/img/<?= $isFav ? 'liked' : 'like' ?>.png"
+                         alt="Me gusta"
+                         class="like-icon">
                   </button>
                 </div>
             </div>
@@ -204,6 +240,7 @@ if (file_exists($footerPath)) include $footerPath;
 const ALL_ITEMS = <?= json_encode($items) ?>;
 const COVERS_MAP = <?= json_encode($coversMap) ?>;
 const UPLOADS_URL = <?= json_encode($uploadsUrl) ?>;
+const FAV_IDS = <?= json_encode($favIds) ?>;
 
 let mostrados = 8;
 
@@ -218,8 +255,11 @@ document.getElementById('cargar-mas')?.addEventListener('click', function() {
     let imgUrl = path
       ? (path.startsWith('http') ? path : (UPLOADS_URL + '/' + path.replace(/^\//, '')))
       : ('https://picsum.photos/seed/' + lid + '/600/400');
+    // Chequea si el ID está en favoritos
+    const isFav = FAV_IDS.includes(lid);
+
     html += `
-      <article class="card">
+      <article class="card" data-lid="${lid}">
         <div class="card-img-wrap" onclick="window.location.href='listing.php?id=${lid}'" style="cursor:pointer;">
           <img loading="lazy" decoding="async" src="${imgUrl}" alt="${(it.title ?? '').replace(/"/g,'&quot;')}">
         </div>
@@ -230,8 +270,8 @@ document.getElementById('cargar-mas')?.addEventListener('click', function() {
             ${(it.city ?? '') ? ' · ' + it.city : ''}
           </div>
           <div class="card-actions" style="justify-content: flex-end;">
-            <button class="card-like" type="button" aria-label="Me gusta">
-              <img src="assets/img/like.png" alt="Me gusta" class="like-icon">
+            <button class="card-like${isFav ? ' liked' : ''}" type="button" aria-label="Me gusta">
+              <img src="assets/img/${isFav ? 'liked' : 'like'}.png" alt="Me gusta" class="like-icon">
             </button>
           </div>
         </div>
@@ -243,20 +283,11 @@ document.getElementById('cargar-mas')?.addEventListener('click', function() {
   if (mostrados >= ALL_ITEMS.length) {
     document.getElementById('cargar-mas').remove();
   }
+  // Re-attach like handler para los nuevos cards:
+  attachLikeHandlers();
 });
 
-// Like handler
-document.querySelectorAll('.card-like').forEach(btn => {
-  btn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    this.classList.toggle('liked');
-    const img = this.querySelector('.like-icon');
-    img.src = this.classList.contains('liked') ? 'assets/img/liked.png' : 'assets/img/like.png';
-    // Aquí podés agregar una petición AJAX si querés guardar el like en la base.
-  });
-});
-
-// Slider banners
+// ------ Slider banners ------
 document.addEventListener("DOMContentLoaded", () => {
   const sliders = document.querySelectorAll(".aside-slider");
   sliders.forEach(slider => {
@@ -270,6 +301,41 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 3000);
   });
 });
+
+// ------ Like Handler, permite marcar y desmarcar favoritos ------
+function attachLikeHandlers() {
+  document.querySelectorAll('.card-like').forEach(btn => {
+    if (btn.dataset.hasHandler) return;
+    btn.dataset.hasHandler = "1";
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const btn = this;
+      const article = btn.closest('.card');
+      const listingId = article.dataset.lid; // <- IMPORTANTE que exista data-lid
+
+      const liked = btn.classList.toggle('liked');
+      const img = btn.querySelector('.like-icon');
+      img.src = liked ? 'assets/img/liked.png' : 'assets/img/like.png';
+
+      fetch('../api/favorites.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'listing_id=' + encodeURIComponent(listingId) + '&action=' + (liked ? 'add' : 'remove')
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.ok) {
+          btn.classList.toggle('liked');
+          img.src = !liked ? 'assets/img/liked.png' : 'assets/img/like.png';
+          alert(data.error || 'Error');
+        }
+      });
+    });
+  });
+}
+
+// Llama al cargar la página
+attachLikeHandlers();
 </script>
 <script src="assets/js/app.js"></script>
 </body>
